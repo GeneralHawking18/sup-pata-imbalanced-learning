@@ -1,0 +1,74 @@
+# PATA on the Motorbike classification dataset (5 classes, see README "Data").
+# Hyperparameters follow the thesis table "hyperparameters for classification task"
+# (Chapter 5): Adam lr 1e-4, batch 128, 224x224, 4-way 5-shot 10-query, 500 episodes,
+# lambda 1, phi 0.5, sigma 1, label smoothing 0.15, ResNet-18 backbone.
+# The dataset is not public; set data.root to your copy.
+name: motorbike_pata
+method: pata              # attention module reconstructed from the thesis, see models/pata.py
+seed: 0
+
+dataset:
+  name: motorbike
+  kwargs: {}
+  dataset_type: null      # no head/mid/tail split defined for this dataset
+
+encoder:
+  name: resnet18          # ImageNet-pretrained torchvision ResNet-18
+  pretrained: true
+  weights: null
+  freeze: false
+
+train_transform: vicreg_low   # the "double augment" table of the thesis
+
+model:
+  lr: 0.0001
+
+data:
+  root: ./data/motorbike
+  img_size: 224
+  zoomout_img_size: 256
+  val_split: val
+  datamodule:
+    batch_size: 128
+    num_workers: 4
+    train_num_workers: 4
+
+fewshot:
+  fewshot_learning: true
+  N_WAY: 4
+  N_SHOT: 5
+  N_QUERY: 10
+  N_TRAINING_EPISODES: 500
+  N_VALIDATION_TASKS: 150
+
+vicreg:
+  vicreg_training: true
+  lambda_supervised: 1
+  phi: 0.5
+
+sigma_alignment: 1
+
+vicreg_loss:
+  alpha: 25
+  beta: 25
+  gamma: 1
+  epsilon: 0.0001
+
+smoothing:
+  label_smoothing: 0.15
+
+optimizer:
+  OPTIMIZER:
+    TYPE: Adam            # thesis table; uses model.lr
+
+eval_head: aligner
+
+trainer:
+  max_epochs: 20
+  accelerator: auto
+
+checkpoint:
+  dirpath: checkpoints
+  save_top_k: 3
+logs_dir: logs
+evaluate_after_fit: true

@@ -1,0 +1,55 @@
+# Baseline on the Motorbike classification dataset: ResNet-18 + MLP head trained with
+# ordinary mini-batches ("Baseline" row of the thesis ablation table).
+# The thesis does not list the baseline's hyperparameters; these reuse the shared ones
+# (Adam lr 1e-4, batch 128, 224x224).
+# The dataset is not public; set data.root to your copy.
+name: motorbike_baseline
+method: baseline
+seed: 0
+
+dataset:
+  name: motorbike
+  kwargs: {}
+  dataset_type: null      # no head/mid/tail split defined for this dataset
+
+encoder:
+  name: resnet18          # ImageNet-pretrained torchvision ResNet-18
+  pretrained: true
+  weights: null
+  freeze: false
+
+train_transform: vicreg_low   # only used when vicreg.vicreg_training is true
+
+model:
+  lr: 0.0001
+
+data:
+  root: ./data/motorbike
+  img_size: 224
+  zoomout_img_size: 256
+  val_split: val
+  datamodule:
+    batch_size: 128
+    num_workers: 4
+    train_num_workers: 4
+
+fewshot:
+  fewshot_learning: false # plain shuffled mini-batches (DataModule + TypicalModel)
+
+vicreg:
+  vicreg_training: false
+  lambda_supervised: 1    # only used when vicreg_training is true
+  phi: 0.5                # unused by the baseline
+
+smoothing:
+  label_smoothing: 0.0    # plain CE for the baseline; TypicalModel trains with Adam(model.lr)
+
+trainer:
+  max_epochs: 20
+  accelerator: auto
+
+checkpoint:
+  dirpath: checkpoints
+  save_top_k: 3
+logs_dir: logs
+evaluate_after_fit: true

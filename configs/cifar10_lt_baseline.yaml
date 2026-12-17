@@ -1,0 +1,54 @@
+# Baseline on CIFAR-10-LT (imbalance ratio 0.01): ResNet-32 + MLP head trained with
+# ordinary shuffled mini-batches and Adam (TypicalModel). Not a thesis experiment; it is
+# here as a reference point for the few-shot runs.
+name: cifar10_lt_baseline
+method: baseline
+seed: 0
+
+dataset:
+  name: cifar10_lt
+  kwargs:
+    imbalance_ratio: 0.01
+  dataset_type: CIFAR-10 LT
+
+encoder:
+  name: resnet32
+  use_norm: true
+  pretrained: false
+  weights: null
+  freeze: false
+
+train_transform: vicreg_medium   # only used when vicreg.vicreg_training is true
+
+model:
+  lr: 0.001
+
+data:
+  root: ./data
+  img_size: 32
+  zoomout_img_size: 48
+  val_split: test
+  datamodule:
+    batch_size: 128
+    num_workers: 2
+
+fewshot:
+  fewshot_learning: false
+
+vicreg:
+  vicreg_training: false
+  lambda_supervised: 1
+  phi: 0.1
+
+smoothing:
+  label_smoothing: 0.0
+
+trainer:
+  max_epochs: 20
+  accelerator: auto
+
+checkpoint:
+  dirpath: checkpoints
+  save_top_k: 3
+logs_dir: logs
+evaluate_after_fit: true

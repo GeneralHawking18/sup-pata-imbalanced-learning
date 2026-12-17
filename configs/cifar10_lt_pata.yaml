@@ -1,0 +1,88 @@
+# PATA on CIFAR-10-LT (imbalance ratio 0.01). Same settings as cifar10_lt_sup_pata.yaml;
+# only the attention module differs. PATA is reconstructed from the thesis, see
+# src/sup_pata/models/pata.py.
+# Values in model / data / fewshot / vicreg / sigma_alignment / vicreg_loss / smoothing
+# are copied from notebook cell 42.
+name: cifar10_lt_pata
+method: pata              # sup_pata | pata | baseline
+seed: 0
+
+dataset:
+  name: cifar10_lt        # torchvision CIFAR-10, downloaded to data.root
+  kwargs:
+    imbalance_ratio: 0.01
+  dataset_type: CIFAR-10 LT   # head/mid/tail split used by metrics.evaluate
+
+encoder:
+  name: resnet32
+  use_norm: true
+  pretrained: false
+  # The notebook loaded an LDAM-DRW ResNet-32 checkpoint from a private Kaggle model
+  # (resnet32/pytorch/ldam_drw_agc) and froze it. Without those weights, train from
+  # scratch (freeze: false). With them: weights: path/to/best_model.pth, freeze: true.
+  weights: null
+  freeze: false
+
+train_transform: vicreg_medium   # used when vicreg.vicreg_training is true
+
+model:
+  lr: 0.0001              # only used when optimizer TYPE is Adam (see below)
+
+data:
+  root: ./data
+  img_size: 32
+  zoomout_img_size: 48
+  val_split: test         # the notebook validated (and picked checkpoints) on the test split
+  datamodule:
+    batch_size: 128
+    num_workers: 2
+    train_num_workers: 2  # notebook: 12 on Kaggle
+
+fewshot:
+  fewshot_learning: true
+  N_WAY: 9                # classes per episode
+  N_SHOT: 10              # support images per class
+  N_QUERY: 20             # query images per class
+  N_TRAINING_EPISODES: 200
+  N_VALIDATION_TASKS: 150 # unused: validation is plain batched classification
+
+vicreg:
+  vicreg_training: true
+  lambda_supervised: 1    # notebook's Sup-PATA run used 0; with 0 the PATA attention gets no gradient
+  phi: 0.1                # weight of the VICReg loss
+
+sigma_alignment: 1        # weight of the linear aligner CE loss
+
+vicreg_loss:
+  alpha: 25
+  beta: 25
+  gamma: 1
+  epsilon: 0.0001
+
+smoothing:
+  label_smoothing: 0.2
+
+# Hard-coded in PrototypicalNetworks.configure_optimizers in the notebook.
+optimizer:
+  OPTIMIZER:
+    TYPE: SGD
+    BASE_LR: 0.1
+    MOMENTUM: 0.9
+    WEIGHT_DECAY: 0.0002
+  LR_SCHEDULER:
+    TYPE: warmup
+    LR_STEP: [8, 10]
+    LR_FACTOR: 0.01
+    WARM_EPOCH: 5
+
+eval_head: aligner        # PATA supports only the aligner head
+
+trainer:
+  max_epochs: 20
+  accelerator: auto
+
+checkpoint:
+  dirpath: checkpoints
+  save_top_k: 10
+logs_dir: logs
+evaluate_after_fit: true
