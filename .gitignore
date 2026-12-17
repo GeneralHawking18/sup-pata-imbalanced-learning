@@ -1,0 +1,24 @@
+# data, runs, weights
+data/
+logs/
+checkpoints/
+checkpoint/
+lightning_logs/
+outputs/
+weights/
+*.ckpt
+*.pth
+*.pt
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
