@@ -1,10 +1,35 @@
 """ResNet for CIFAR (notebook cells 30 and 31).
 
-Cell 30 is Yerlan Idelbayev's CIFAR ResNet (see the original repository for its license:
-https://github.com/akamaster/pytorch_resnet_cifar10) with the NormedLinear layer from
-LDAM-DRW (Cao et al., 2019). In this project the network is used as a feature encoder:
+Cell 30 is Yerlan Idelbayev's CIFAR ResNet
+(https://github.com/akamaster/pytorch_resnet_cifar10, BSD-2-Clause, text below) with
+the NormedLinear layer from LDAM-DRW (Cao et al., 2019, MIT). In this project the
+network is used as a feature encoder:
 `forward` returns the 64-d pooled feature and the `linear` head is never called.
 Cell 31 (`ResNet_modify`) is kept for completeness; the notebook did not use it.
+
+License of the CIFAR ResNet code (pytorch_resnet_cifar10):
+
+Copyright (c) 2018, Yerlan Idelbayev
+
+Redistribution and use in source and binary forms, with or without modification, are
+permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of
+   conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list
+   of conditions and the following disclaimer in the documentation and/or other
+   materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL
+THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """
 import torch
 import torch.nn as nn

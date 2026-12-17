@@ -4,8 +4,8 @@
 
 Đây là mã nguồn phần phân loại trong đồ án tốt nghiệp của tôi, *Handling imbalancing
 problem in real-world image dataset* (Trường Công nghệ Thông tin và Truyền thông, Đại học
-Bách khoa Hà Nội, 2024). Tôi thực hiện đồ án tại lab BKAI, dưới sự hướng dẫn của TS. Đặng
-Tuấn Linh.
+Bách khoa Hà Nội, 2024). Tôi thực hiện đồ án tại lab BKAI, dưới sự hướng dẫn của TS. Dang
+Tuan Linh.
 
 Đồ án đề xuất hai cách huấn luyện bộ phân loại ảnh trên dữ liệu đuôi dài (long-tail):
 
@@ -82,6 +82,10 @@ lớp.
 
 Khi suy luận chỉ cần encoder và các latent của lớp đã lưu. Có thể bỏ Perceiver, aligner
 và phần VICReg.
+
+Tuy vậy, trong mã, các config đi kèm đánh giá bằng đầu aligner, giống bước validation
+của notebook. `eval_head: proto` cho cách dự đoán theo khoảng cách tới các latent như
+trong hình. Xem thêm ghi chú về gradient của Perceiver ở dưới.
 
 Mã: `sup_pata.models.protonet.PrototypicalNetworks` (cũng được export với tên `SupPATA`)
 và `sup_pata.models.attention`.
@@ -164,7 +168,8 @@ Các test chạy trên CPU trong vài giây. Chúng kiểm tra kích thước đ
 Perceiver và cross-attention, và sampler: episode N-way K-shot kèm query, nhãn trong
 episode ánh xạ đúng về nhãn của dataset, có và không có hai view VICReg. Ngoài ra còn so
 `evaluate` với scikit-learn, chạy thử hai bước huấn luyện PATA, Sup-PATA và baseline trên
-tensor ngẫu nhiên, và nạp tất cả các config.
+tensor ngẫu nhiên, nạp tất cả các config, và chạy trọn `train` rồi `evaluate` với từng
+config Motorbike trên một bộ dữ liệu giả rất nhỏ có cùng cấu trúc thư mục.
 
 ## Dữ liệu
 
@@ -299,7 +304,10 @@ của CIFAR-10, với trọng số cuối cùng.
 | `cifar10_lt_pata.yaml` | 0.512 | 0.501 | 0.72 / 0.45 / 0.39 |
 | `cifar10_lt_baseline.yaml` | 0.280 | 0.164 | 0.83 / 0.08 / 0.00 |
 
-Ba epoch là quá ngắn để xếp hạng các phương pháp. Baseline cũng có số bước cập nhật khác
+Cả hai dòng few-shot đều là dự đoán của đầu aligner (`eval_head: aligner`). Vì vậy
+khoảng cách so với baseline chủ yếu đến từ việc lấy mẫu episode cân bằng lớp cộng với
+aligner, không phải từ các module attention. Ba epoch cũng quá ngắn để xếp hạng các
+phương pháp. Baseline cũng có số bước cập nhật khác
 (3 x 97 batch, so với 3 x 200 episode của các mô hình few-shot). Chạy `sup_pata.evaluate`
 trên `last.ckpt` đã lưu cho ra đúng các số của Sup-PATA.
 
@@ -331,6 +339,11 @@ PYTORCH_ENABLE_MPS_FALLBACK=1 uv run python -m sup_pata.train \
 - Hai biến thể từng nằm trong comment hoặc docstring của notebook giờ thành tuỳ chọn:
   `eval_head` (`aligner` là dòng đang chạy, `proto`, `mix`) và `label_mask` (mask theo
   nhãn support như hình trong đồ án).
+- Không chuyển sang: hai lớp `VICreg_Dataset` và `MotorVICreg_Dataset` (lỗi sẵn và không
+  được dùng, vì hai view đã do transform tạo ra), hàm `weights_init` và import
+  `CLIPProcessor` không dùng trong cell huấn luyện, bản trùng của `calculate_errors` và
+  `IMBALANCECIFAR10.cal`, cùng các cell nháp (cài pip, in thử, `rm` thư mục checkpoint
+  trên Kaggle, thử nghiệm gradient hook).
 - **PATA được dựng lại.** Notebook chỉ có một cell `CrossAttention` viết dở, không chạy
   được. `models/pata.py` hoàn thiện cell đó theo thuật toán trong đồ án. Đây không phải mã
   đã tạo ra các dòng PATA ở trên.
@@ -341,7 +354,8 @@ pháp:
 - Trong `forward` của Sup-PATA, output của Perceiver được chép vào
   `latent_sp_features.data`. Vì vậy loss prototype cập nhật các latent đang lưu nhưng
   không bao giờ đi tới trọng số của Perceiver. Test
-  `test_perceiver_gets_no_gradient_from_proto_loss` ghi lại điều này.
+  `test_perceiver_gets_no_gradient_from_proto_loss` ghi lại điều này. Không loss nào khác
+  chạm tới Perceiver, nên nó giữ nguyên trọng số khởi tạo ngẫu nhiên.
 - `make_mask` đang chạy trả về mask toàn số 1. Mask theo nhãn support mô tả trong đồ án là
   tuỳ chọn `label_mask: true`.
 - Aligner được huấn luyện bằng cross-entropy thường. Trọng số nghịch đảo tần suất có được
@@ -368,7 +382,7 @@ pháp:
 
 ## Lời cảm ơn
 
-- TS. Đặng Tuấn Linh đã hướng dẫn đồ án, cùng lab BKAI, Đại học Bách khoa Hà Nội.
+- TS. Dang Tuan Linh đã hướng dẫn đồ án, cùng lab BKAI, Đại học Bách khoa Hà Nội.
 - NAVER Corporation đã cung cấp dữ liệu ảnh NAVER (dự án hợp tác với Đại học Bách khoa Hà
   Nội), và nhóm BKAI đã thu thập bộ Motorbike.
 - Mã mà dự án này dựa vào: `TaskSampler` của easyfsl, ResNet cho CIFAR của Yerlan
@@ -377,5 +391,15 @@ pháp:
 
 ## Giấy phép
 
-MIT, xem [LICENSE](LICENSE). Các hình trong `docs/figures` lấy từ đồ án. Các bộ dữ liệu
+MIT, xem [LICENSE](LICENSE).
+
+Mã của bên thứ ba có trong repo, theo giấy phép riêng của từng nguồn:
+
+| Mã | Nguồn | Giấy phép |
+| --- | --- | --- |
+| `TaskSampler` (`data/sampler.py`) | easyfsl, Copyright (c) 2021 Sicara | MIT |
+| ResNet cho CIFAR (`models/resnet_cifar.py`) | pytorch_resnet_cifar10, Copyright (c) 2018 Yerlan Idelbayev | BSD-2-Clause |
+| `NormedLinear`, CIFAR long-tail (`models/resnet_cifar.py`, `data/cifar.py`) | LDAM-DRW, Copyright (c) 2019 Kaidi Cao | MIT |
+| Perceiver resampler (`models/attention.py`) | flamingo-pytorch, Copyright (c) 2022 Phil Wang | MIT |
+ Các hình trong `docs/figures` lấy từ đồ án. Các bộ dữ liệu
 không thuộc phạm vi giấy phép này.

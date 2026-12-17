@@ -85,6 +85,10 @@ the support samples of its own class.
 At inference only the encoder and the stored class latents are needed. The Perceiver,
 aligner and VICReg parts can be dropped.
 
+In the code, though, the shipped configs evaluate with the aligner head, as the
+notebook's validation step did. `eval_head: proto` gives the distance-to-latents
+prediction shown in the figure. See also the notes on the Perceiver gradient below.
+
 Code: `sup_pata.models.protonet.PrototypicalNetworks` (also exported as `SupPATA`) and
 `sup_pata.models.attention`.
 
@@ -165,8 +169,9 @@ uv run pytest
 The tests run on CPU in a few seconds. They cover Perceiver and cross-attention shapes and
 masking, the task sampler (N-way K-shot plus query episodes, and that episode labels map
 back to dataset labels, with and without VICReg views), `evaluate` against scikit-learn,
-a two-step training run of PATA, Sup-PATA and the baseline on random tensors, and loading
-every config.
+a two-step training run of PATA, Sup-PATA and the baseline on random tensors, loading
+every config, and a full `train` plus `evaluate` run of each Motorbike config on a tiny
+fake dataset in the Motorbike folder layout.
 
 ## Data
 
@@ -301,7 +306,9 @@ seconds. Metrics are on the balanced CIFAR-10 test set, with the final weights.
 | `cifar10_lt_pata.yaml` | 0.512 | 0.501 | 0.72 / 0.45 / 0.39 |
 | `cifar10_lt_baseline.yaml` | 0.280 | 0.164 | 0.83 / 0.08 / 0.00 |
 
-Three epochs is far too short to rank the methods. The baseline also makes a different
+Both few-shot rows are aligner-head predictions (`eval_head: aligner`). The gap to the
+baseline therefore mostly reflects class-balanced episodic sampling plus the aligner,
+not the attention modules. Three epochs is also far too short to rank the methods. The baseline also makes a different
 number of updates (3 x 97 batches, against 3 x 200 episodes for the few-shot models).
 `sup_pata.evaluate` on the saved `last.ckpt` gives the same Sup-PATA numbers.
 
@@ -332,6 +339,11 @@ These changes were needed to run outside Kaggle. The module docstrings have the 
 - The two variants that sat in comments or docstrings in the notebook are now options:
   `eval_head` (`aligner`, which was the active line, `proto`, `mix`) and `label_mask`
   (the support-label mask drawn in the thesis figure).
+- Not ported: the `VICreg_Dataset` and `MotorVICreg_Dataset` classes (broken as written
+  and unused, because the two views come from the transform), the unused `weights_init`
+  and `CLIPProcessor` import of the training cell, the duplicate `calculate_errors` and
+  `IMBALANCECIFAR10.cal`, and scratch cells (pip installs, quick prints, `rm` of the
+  Kaggle checkpoint folder, gradient-hook experiments).
 - **PATA was reconstructed.** The notebook has only an unfinished `CrossAttention` cell
   that cannot run. `models/pata.py` completes it from the thesis algorithm. It is not the
   code that produced the PATA rows above.
@@ -341,7 +353,8 @@ change the method:
 
 - In Sup-PATA's `forward`, the Perceiver output is copied into `latent_sp_features.data`.
   The prototype loss therefore updates the stored latents but never reaches the Perceiver
-  weights. A test (`test_perceiver_gets_no_gradient_from_proto_loss`) documents this.
+  weights. A test (`test_perceiver_gets_no_gradient_from_proto_loss`) documents this. No
+  other loss touches the Perceiver either, so it stays at its random initialisation.
 - The live `make_mask` returns an all-ones mask. The support-label masking described in
   the thesis is the `label_mask: true` option.
 - The aligner is trained with plain cross-entropy. The inverse-frequency weights are
@@ -378,5 +391,15 @@ change the method:
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The figures in `docs/figures` come from the thesis. The
+MIT, see [LICENSE](LICENSE).
+
+Third-party code included here, under its own license:
+
+| Code | Source | License |
+| --- | --- | --- |
+| `TaskSampler` (`data/sampler.py`) | easyfsl, Copyright (c) 2021 Sicara | MIT |
+| CIFAR ResNet (`models/resnet_cifar.py`) | pytorch_resnet_cifar10, Copyright (c) 2018 Yerlan Idelbayev | BSD-2-Clause |
+| `NormedLinear`, long-tailed CIFAR (`models/resnet_cifar.py`, `data/cifar.py`) | LDAM-DRW, Copyright (c) 2019 Kaidi Cao | MIT |
+| Perceiver resampler (`models/attention.py`) | flamingo-pytorch, Copyright (c) 2022 Phil Wang | MIT |
+ The figures in `docs/figures` come from the thesis. The
 datasets are not covered by this license.
