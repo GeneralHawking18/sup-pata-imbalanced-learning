@@ -39,9 +39,13 @@ kích thước lớp. Trên nền đó có thêm ba thành phần:
 
 Hàm loss khi huấn luyện:
 
+```math
+\mathcal{L} = \lambda\,\mathcal{L}_{\mathrm{proto}} + \phi\,\mathcal{L}_{\mathrm{VICReg}} + \sigma\,\mathcal{L}_{\mathrm{align}}
 ```
-loss = lambda * CE_label_smoothing(logit prototype) + phi * VICReg + sigma * CE(logit aligner)
-```
+
+$`\mathcal{L}_{\mathrm{proto}}`$ là cross-entropy có label smoothing trên logit prototype,
+$`\mathcal{L}_{\mathrm{VICReg}}`$ là loss tự giám sát, và $`\mathcal{L}_{\mathrm{align}}`$ là cross-entropy
+trên logit của aligner.
 
 Toàn bộ quy trình trong đồ án (thu thập dữ liệu, gán nhãn, và một backbone có gắn module
 xử lý mất cân bằng tháo rời được):
@@ -57,11 +61,21 @@ xử lý mất cân bằng tháo rời được):
 Với mỗi lớp k trong episode, đặc trưng của ảnh query attend tới K đặc trưng support của
 lớp đó, cho ra một prototype riêng cho từng cặp (query, lớp):
 
+```math
+\begin{aligned}
+\mathbf{Q} &= \mathbf{z}_{q}\,\mathbf{W}_Q^{\top} + \mathbf{b}_Q, \qquad
+\mathbf{K}^{(k)} = \mathbf{z}_{sp}^{(k)}\,\mathbf{W}_K^{\top}, \qquad
+\mathbf{V}^{(k)} = \mathbf{z}_{sp}^{(k)}\,\mathbf{W}_V^{\top} \\[6pt]
+\mathbf{A}^{(k)} &= \mathrm{softmax}\!\left(\mathbf{Q}\,{\mathbf{K}^{(k)}}^{\top}\right), \qquad
+\mathbf{P}^{(k)} = \frac{\mathbf{A}^{(k)}\,\mathbf{V}^{(k)}}{\sqrt{d}} \\[6pt]
+\mathrm{logit}_{i,k} &= -\left\lVert \mathbf{Q}_i - \mathbf{P}^{(k)}_i \right\rVert_2
+\end{aligned}
 ```
-Q = W_Q z_q + b,   K_k = W_K z_sp^(k),   V_k = W_V z_sp^(k)
-p_k = softmax(Q K_k^T) V_k / sqrt(d)
-logit_k = -|| Q - p_k ||_2
-```
+
+Trong đó $`\mathbf{z}_q`$ là đặc trưng của các ảnh query (mỗi hàng một ảnh), $`\mathbf{z}_{sp}^{(k)}`$ là đặc
+trưng support của lớp $`k`$, và $`d`$ là số chiều đặc trưng. $`\mathbf{A}^{(k)}`$ có mỗi hàng ứng với một query,
+mỗi cột ứng với một ảnh support. $`\mathbf{P}^{(k)}_i`$ là prototype của lớp $`k`$ dành cho query $`i`$.
+Trong code, lớp key và value còn có thêm bias mà đồ án không viết ra.
 
 Mã: `sup_pata.models.pata` (`CrossAttention`, `PATA`). Khi suy luận, đồ án giữ lại module
 attention và dùng một tập support nhỏ.

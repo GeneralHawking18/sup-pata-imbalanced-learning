@@ -41,9 +41,13 @@ three things on top:
 
 The training loss is
 
+```math
+\mathcal{L} = \lambda\,\mathcal{L}_{\mathrm{proto}} + \phi\,\mathcal{L}_{\mathrm{VICReg}} + \sigma\,\mathcal{L}_{\mathrm{align}}
 ```
-loss = lambda * CE_label_smoothing(prototype logits) + phi * VICReg + sigma * CE(aligner logits)
-```
+
+$`\mathcal{L}_{\mathrm{proto}}`$ is cross-entropy with label smoothing on the prototype logits,
+$`\mathcal{L}_{\mathrm{VICReg}}`$ is the self-supervised loss, and $`\mathcal{L}_{\mathrm{align}}`$ is
+cross-entropy on the aligner logits.
 
 The thesis pipeline as a whole (data collection, annotation, and a backbone with a
 detachable imbalance-handling module):
@@ -59,11 +63,21 @@ detachable imbalance-handling module):
 For each class k in the episode, the query feature attends to the K support features of
 that class, giving one prototype per (query, class) pair:
 
+```math
+\begin{aligned}
+\mathbf{Q} &= \mathbf{z}_{q}\,\mathbf{W}_Q^{\top} + \mathbf{b}_Q, \qquad
+\mathbf{K}^{(k)} = \mathbf{z}_{sp}^{(k)}\,\mathbf{W}_K^{\top}, \qquad
+\mathbf{V}^{(k)} = \mathbf{z}_{sp}^{(k)}\,\mathbf{W}_V^{\top} \\[6pt]
+\mathbf{A}^{(k)} &= \mathrm{softmax}\!\left(\mathbf{Q}\,{\mathbf{K}^{(k)}}^{\top}\right), \qquad
+\mathbf{P}^{(k)} = \frac{\mathbf{A}^{(k)}\,\mathbf{V}^{(k)}}{\sqrt{d}} \\[6pt]
+\mathrm{logit}_{i,k} &= -\left\lVert \mathbf{Q}_i - \mathbf{P}^{(k)}_i \right\rVert_2
+\end{aligned}
 ```
-Q = W_Q z_q + b,   K_k = W_K z_sp^(k),   V_k = W_V z_sp^(k)
-p_k = softmax(Q K_k^T) V_k / sqrt(d)
-logit_k = -|| Q - p_k ||_2
-```
+
+Here $`\mathbf{z}_q`$ holds the query features (one row per query image), $`\mathbf{z}_{sp}^{(k)}`$ the
+support features of class $`k`$, and $`d`$ the feature dimension. $`\mathbf{A}^{(k)}`$ has one row per query
+and one column per support image. $`\mathbf{P}^{(k)}_i`$ is the prototype of class $`k`$ for query $`i`$.
+In the code the key and value layers also have a bias term, which the thesis leaves out.
 
 Code: `sup_pata.models.pata` (`CrossAttention`, `PATA`). At inference the thesis keeps the
 attention module and uses a small support set.
