@@ -370,7 +370,7 @@ change the method:
 ## Citation
 
 ```bibtex
-@thesis{hoang2024imbalanced,
+@thesis{chung2024imbalanced,
   author = {Hoàng Anh Chung},
   title  = {Handling imbalancing problem in real-world image dataset},
   type   = {Bachelor's thesis},
