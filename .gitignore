@@ -1,11 +1,11 @@
 # data, runs, weights
-data/
-logs/
-checkpoints/
-checkpoint/
-lightning_logs/
-outputs/
-weights/
+/data/
+/logs/
+/checkpoints/
+/checkpoint/
+/lightning_logs/
+/outputs/
+/weights/
 *.ckpt
 *.pth
 *.pt
